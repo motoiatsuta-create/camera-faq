@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>カメラ保証 FAQチャット</title>
+<style>
+body{font-family:sans-serif;background:#f5f5f5;margin:0;padding:15px}
+.container{max-width:900px;margin:auto}
+h1,h2{text-align:center;color:#333}
+#chat{background:white;border-radius:10px;padding:15px;height:420px;overflow-y:auto;box-shadow:0 0 10px rgba(0,0,0,.1)}
+.user{text-align:right;margin:10px 0;color:#06c;font-weight:bold}
+.bot{text-align:left;margin:10px 0;background:#eee;padding:10px;border-radius:10px;white-space:pre-line;line-height:1.6}
+input,button{width:100%;padding:12px;font-size:16px;box-sizing:border-box;border-radius:8px;margin-top:10px}
+input{border:1px solid #ccc}
+button{border:none;background:#06c;color:white;cursor:pointer}
+.candidate{background:white;border:1px solid #06c;color:#06c;margin:6px 0;text-align:left}
+#faq-list{background:white;margin-top:20px;padding:15px;border-radius:10px}
+details{border-bottom:1px solid #ddd;padding:10px 0}
+summary{font-weight:bold;cursor:pointer;color:#06c}
+details p{white-space:pre-line;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>カメラ保証 FAQチャット</h1>
+
+<div id="chat">
+  <div class="bot">こんにちは。質問を入力してください。近いQ&Aを探して回答します。</div>
+</div>
+
+<input id="message" placeholder="例：盗難は自宅の車内でも対象ですか？" onkeypress="if(event.key==='Enter'){send();}">
+<button onclick="send()">送信</button>
+
+<h2>Q&A一覧</h2>
+<div id="faq-list"></div>
+</div>
+
+<script>
+const faqs = [
+{
+q:"保険適用になる事象を教えてください",
+k:["保険適用","適用事象","自然故障","物損","水没","盗難","対象事故","擦り傷","カビ","汚れ"],
+a:`自然故障・物損・水没・盗難（警察に盗難届必須）に適用できます。
+
+ただし、修理不能の際（水没等）の場合は修理不能時の保険が適用となります。
+
+カメラ動作に問題がない擦り傷・汚れ・しみ・焦げ・カビなどは対象外です。`
+},
+{
+q:"6か月保証対象のカメラ・レンズのみ加入対象ですか？",
+k:["6か月保証","6ヶ月保証","加入対象","現状渡し","Bランク","売価1万円"],
+a:`いえ、現状渡しの商品も加入可能です。
+
+条件は、Bランク以上、売価税別1万円以上です。`
+},
+{
+q:"現状渡しの商品に加入の際は修理不能時の保険が適用になりますか？",
+k:["現状渡し","修理不能","備考欄","外観傷","シャッター鳴き","修理見積連絡書"],
+a:`はい。
+
+備考欄に記載された外観傷・シャッター鳴きなど以外の事象が発生し、保険の対象事故が起きた場合は、UCSに修理見積連絡書（修理不能）を発行し、保険申請によって適用できます。
+
+修理不能で一度補償を適用した場合は、保険金還元後の解約を促してください。`
+},
+{
+q:"舶来品も加入対象ですか？",
+k:["舶来品","舶来","ライカ","ハッセル","ハッセルフィルム","ハッセルデジタル"],
+a:`ライカ＝確認中（一旦対象外）
+ハッセルフィルム＝対象
+ハッセルデジタル＝対象外`
+},
+{
+q:"三脚やカメラ用品も加入可能ですか？",
+k:["三脚","カメラ用品","用品","対象機器","カメラ","レンズ"],
+a:`できません。
+
+対象はカメラ・レンズです。`
+},
+{
+q:"修理取次手数料はいただきますか？",
+k:["修理取次","取次手数料","手数料","送料"],
+a:`はい、いただいてください。
+
+修理取次手数料＝送料となるため、保険の適用にはなりません。`
+},
+{
+q:"キャノンRPのマウントアダプターキットのマウントアダプターは補償対象ですか？",
+k:["キャノンRP","Canon RP","マウントアダプター","アダプター","補償対象"],
+a:`対象外です。
+
+部門がカメラ用品になるため、対象外です。`
+},
+{
+q:"キャノンのワインダーセット販売のワインダーも補償対象ですか？",
+k:["ワインダー","キャノン","セット販売","カメラ用品"],
+a:`対象外です。
+
+カメラ本体は補償対象ですが、ワインダーはカメラ用品となるため対象外です。`
+},
+{
+q:"修理不能はタブレットでわかる場合、UCSに送って見積書を発行してもらう必要がありますか？",
+k:["修理不能","タブレット","UCS","見積書","修理不能報告書","店頭エクセル"],
+a:`いえ、送らなくて大丈夫です。
+
+タブレットで修理不能が分かった際は、店頭のエクセルで修理不能報告書を発行してお渡しください。
+
+※修理受付時に修理不能が分かった際のフローです。`
+},
+{
+q:"ご指摘症状以外の修理も同時に直った場合は対象ですか？",
+k:["指摘症状","同時に直った","同時修理","ボディ割れ","シャッター不具合","レンズカビ"],
+a:`補償対象になるケースがあります。
+
+例1：ボディが割れた → シャッターも不具合あり
+例2：レンズにカビがある → レンズが割れた。結果としてカビも直った`
+},
+{
+q:"盗難は自宅敷地内の自家用車に入れていた場合も適用対象ですか？",
+k:["盗難","自宅敷地内","自家用車","車内","敷地内"],
+a:`対象外です。`
+},
+{
+q:"修理不能時の50％返還は再購入が必須ですか？",
+k:["修理不能","50%","５０％","返還","再購入","レシート","買替え"],
+a:`再購入のレシートは必須ではありません。
+
+ただし、同等品交換、つまり再購入を目的としていますので、買替えをおすすめしてください。`
+},
+{
+q:"ライカは国外で修理される場合も補償の適用になりますか？",
+k:["ライカ","国外修理","海外修理","補償適用"],
+a:`確認中です。
+
+改めて案内が出るまでは加入不可としてください。`
+},
+{
+q:"ハッセルのデジタルもお客様が直接メーカーに送る場合、加入対象ですか？",
+k:["ハッセル","ハッセルデジタル","直接メーカー","メーカー直送"],
+a:`対象外です。
+
+ハッセルのフィルムカメラは加入対象です。`
+},
+{
+q:"レンズキットで片方だけ修理不能だった場合、還元金額はどうなりますか？",
+k:["レンズキット","片方","修理不能","還元金額","5万円上限","50%"],
+a:`レンズキット全体の金額から、5万円を上限として50％補償となります。
+
+例：
+レンズキット売価15万円でレンズが修理不能
+→ 15万円 × 50％ ＝ 7.5万円
+→ 上限5万円となります。
+
+この場合、レンズキットまとめて1機種の金額が補償対象となるため、ボディの補償もなくなります。解約を促してください。`
+},
+{
+q:"レンズとカメラが別々で各1の場合はレンズキットとして登録できますか？",
+k:["レンズ","カメラ","別々","各1","レンズキット","登録"],
+a:`できません。
+
+別々に2件として登録してください。`
+},
+{
+q:"備考欄の瑕疵が記入漏れの場合は手書きで書き足してもよいですか？",
+k:["備考欄","瑕疵","記入漏れ","手書き","書き足し"],
+a:`購入時に分かった場合は、手書きで書き足していただくようお願いします。`
+},
+{
+q:"保証料を増やしたいので1つのカメラに対して2件加入は可能ですか？",
+k:["保証料","増やしたい","2件加入","複数加入","1台","カメラ1台"],
+a:`できません。
+
+カメラ1台に対して1件でお願いします。`
+},
+{
+q:"盗難が自宅で発生した場合、どのように判断しますか？",
+k:["盗難","自宅発生","判断","申告ベース","保険会社"],
+a:`お客様が保険会社に申告する内容ベースで判断されます。`
+},
+{
+q:"修理はキタムラで受付しない場合は保険適用外ですか？",
+k:["キタムラ以外","修理受付","メーカー直送","保険適用外"],
+a:`はい、そうです。
+
+カメラのキタムラ以外で修理した場合、お客様からメーカーへ直送した場合を含めて、保険適用対象外となります。`
+},
+{
+q:"初期不良でカメラ返品になった場合、中古カメラまるごとサポートは返金対象ですか？",
+k:["初期不良","返品","返金","キャンセル","中古カメラまるごとサポート"],
+a:`返金対象になります。
+
+セールスパートナー様へキャンセル返金の旨をメールしてください。`
+},
+{
+q:"盗難の場合は保険金受領後に解約を促した方がよいですか？",
+k:["盗難","保険金受領後","解約","受け取り後"],
+a:`はい。
+
+盗難の場合の保険適用は修理不能時と同一となるため、保険金受領後の解約をおすすめしてください。`
+},
+{
+q:"UCS側で交換修理になった場合も保険適用可能ですか？",
+k:["UCS","交換修理","交換","機器登録","ボディNo","リセット","再登録"],
+a:`可能です。
+
+UCS側で交換修理になった場合も保険対象です。
+
+機器登録の情報が変更、たとえばボディNo等が変更になるので、交換修理後、セールスパートナーに連絡し、機器登録情報をリセットして再登録をお願いします。`
+},
+{
+q:"元々シャッター鳴きありで、その後シャッターが切れなくなった場合は補償対象ですか？",
+k:["シャッター鳴き","シャッターが切れない","切れなくなった","補償対象"],
+a:`補償対象になります。`
+},
+{
+q:"修理できるか分からない場合、一度UCSに送っても大丈夫ですか？",
+k:["修理できるかわからない","UCSに送る","一度送る","修理受付","修理不能"],
+a:`はい、大丈夫です。
+
+修理取次手数料が2,000円かかること、修理不能時は5万円を上限として元の購入金額の50％が戻ってくることをお伝えください。`
+},
+{
+q:"初期不良で返品した場合、中古カメラまるごとサポートに加入している方はどうなりますか？",
+k:["初期不良","返品","丸ごとサポート","まるごとサポート","初月分","返金","解約手続き"],
+a:`セールスパートナー様にキャンセル依頼のメールをしてください。
+
+初月分の金額、月末で月をまたいだ場合は2か月分が返金されます。
+
+解約手続きもセールスパートナー側で行います。`
+},
+{
+q:"修理不能時のカメラが故障したと連絡があった場合、修理不能報告書は郵送してよいですか？",
+k:["修理不能報告書","郵送","現品確認","故障連絡"],
+a:`必ず現品確認をお願いします。
+
+修理不能報告書は郵送しないでください。`
+},
+{
+q:"6か月保証優先の場合、修理代が限度額を超えた分は保険適用できますか？",
+k:["6か月保証","6ヶ月保証","限度額","超えた分","保険適用","上限3万円","修理代5万円"],
+a:`はい、可能です。
+
+たとえば、修理の上限が3万円で修理代金が5万円の場合、2万円の保険金申請となります。`
+},
+{
+q:"保険申請時には何が必要ですか？",
+k:["保険申請","必要書類","修理可能時","修理不能時","写真","修理完了報告書","レシート"],
+a:`修理可能時と修理不能時で異なります。
+
+【修理可能時】
+1. 壊れたカメラ・レンズの写真
+2. 修理完了報告書
+3. 修理代金を支払ったレシート
+
+【修理不能時】
+1. 壊れたカメラ・レンズの写真
+2. 修理不能報告書（店頭発行またはUCS発行）
+3. 中古購入時のレシート`
+},
+{
+q:"修理不能時に新たにカメラ・レンズを購入した場合、そのレシートは必要ですか？",
+k:["修理不能","新たに購入","再購入レシート","レシート必要","保険申請"],
+a:`必要ありません。
+
+修理不能判定で、必要な3点セットがあれば保険金が支払われます。`
+},
+{
+q:"修理不能でしたが、元のレシートを無くした場合はどうすればよいですか？",
+k:["元のレシート","無くした","紛失","中古販売レポート","機器登録","販売レポート"],
+a:`機器登録で中古販売レポートを登録できていれば、そちらで対応できます。
+
+機器登録の販売レポート画像をダウンロードして保険申請をしてください。`
+},
+{
+q:"元のレシートも無く、機器登録もNGのままの場合、保険申請はどうすればよいですか？",
+k:["元のレシートなし","機器登録NG","保険申請","新品購入","再購入"],
+a:`新品のカメラ・レンズでも再購入いただければ、そのレシートで対応可能です。
+
+ただし、保険金は機器登録時の購入機器金額の50％、5万円上限が返還されます。`
+},
+{
+q:"修理に出した時点で本サービスを解約した場合、保険はおりますか？",
+k:["修理中","解約","保険金","自動解約","5年","1年以内"],
+a:`保険金が下りない場合がありますので、保険金の受け取りまでは解約しないでください。
+
+ただし、修理中に5年の自動解約が起こった場合は、加入中の事故で修理中であれば、自動解約後1年以内なら保険申請可能です。
+
+1年を超えた場合はセールスパートナー様に相談してください。`
+}
+];
+
+function normalizeText(text){
+  return text
+    .toString()
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/\s+/g,"")
+    .replace(/[。、，,.・\/／（）()「」『』【】\[\]！？!?]/g,"");
+}
+
+function expandMessage(text){
+  let t = normalizeText(text);
+  const map = [
+    ["キャノン","canon"],["キヤノン","canon"],["canon","キャノン"],
+    ["ユーシーエス","ucs"],["ｕｃｓ","ucs"],
+    ["六ヶ月","6ヶ月"],["六か月","6か月"],
+    ["５０％","50%"],["50％","50%"],
+    ["丸ごと","まるごと"],["まるごと","丸ごと"],
+    ["保証","補償"],["補償","保証"]
+  ];
+  for(const [a,b] of map){
+    if(t.includes(normalizeText(a))) t += normalizeText(b);
+  }
+  return t;
+}
+
+function similarity(a,b){
+  a = normalizeText(a);
+  b = normalizeText(b);
+  if(!a || !b) return 0;
+
+  let score = 0;
+
+  if(a === b) score += 30;
+  if(a.includes(b) || b.includes(a)) score += 15;
+
+  const grams = new Set();
+  for(let i=0; i<a.length-1; i++) grams.add(a.slice(i,i+2));
+
+  let hit = 0;
+  for(let i=0; i<b.length-1; i++){
+    if(grams.has(b.slice(i,i+2))) hit++;
+  }
+
+  return score + hit;
+}
+
+function searchFaq(message){
+  const m = expandMessage(message);
+
+  const results = faqs.map((faq,index)=>{
+    let score = 0;
+
+    score += similarity(m, faq.q) * 1.2;
+
+    for(const kw of faq.k){
+      const nk = expandMessage(kw);
+      if(m.includes(nk)) score += 12;
+      else score += similarity(m, nk) * 0.5;
+    }
+
+    return {faq,index,score};
+  }).sort((a,b)=>b.score-a.score);
+
+  const best = results[0];
+  const second = results[1];
+
+  if(best.score >= 18 && best.score >= second.score + 5){
+    return {type:"answer", faq:best.faq};
+  }
+
+  return {
+    type:"candidates",
+    items:results.slice(0,3).filter(r=>r.score >= 8)
+  };
+}
+
+function send(){
+  const input = document.getElementById("message");
+  const message = input.value.trim();
+  if(!message) return;
+
+  addMessage("user", message);
+  const result = searchFaq(message);
+
+  if(result.type === "answer"){
+    addMessage("bot", result.faq.a);
+  }else if(result.items.length){
+    addMessage("bot", "該当候補が複数あります。近い質問を選んでください。");
+    showCandidates(result.items);
+  }else{
+    addMessage("bot", "該当する回答が見つかりませんでした。Q&A一覧から近い質問を選んでください。");
+  }
+
+  input.value = "";
+}
+
+function addMessage(type,text){
+  const chat = document.getElementById("chat");
+  const div = document.createElement("div");
+  div.className = type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showCandidates(items){
+  const chat = document.getElementById("chat");
+
+  items.forEach(item=>{
+    const btn = document.createElement("button");
+    btn.className = "candidate";
+    btn.textContent = item.faq.q;
+    btn.onclick = ()=>{
+      addMessage("user", item.faq.q);
+      addMessage("bot", item.faq.a);
+    };
+    chat.appendChild(btn);
+  });
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showFaqList(){
+  const list = document.getElementById("faq-list");
+
+  faqs.forEach(faq=>{
+    const item = document.createElement("details");
+    const summary = document.createElement("summary");
+    const answer = document.createElement("p");
+
+    summary.textContent = faq.q;
+    answer.textContent = faq.a;
+
+    item.appendChild(summary);
+    item.appendChild(answer);
+    list.appendChild(item);
+  });
+}
+
+showFaqList();
+</script>
+</body>
+</html>
